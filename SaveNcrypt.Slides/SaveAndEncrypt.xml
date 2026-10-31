@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui">
+	<backstage>
+		<button
+			id="SaveAndEncryptButton"
+			label="Save and Encrypt"
+			insertAfterMso="TabSave"
+			onAction="SaveAndEncryptHandler"
+			isDefinitive="true" />
+		<tab idMso="TabRecent">
+			<firstColumn>
+				<taskFormGroup idMso="GroupOpenPlaces">
+					<category idMso="ButtonCategoryRecentDocuments">
+						<task
+							id="DecryptDocumentTask"
+							label="Decrypt Document"
+							insertAfterMso="ButtonTaskRecentDocuments"
+							imageMso="Lock">
+							<group
+								id="DecryptDocumentGroup"
+								label="Document Decryption"
+								helperText="Decrypt and open a SaveNcrypt encrypted presentation.">
+								<primaryItem>
+									<button
+										id="DecryptDocumentButton"
+										label="Open Encrypted Presentation"
+										imageMso="FileOpen"
+										onAction="OpenEncryptedFileHandler"
+										isDefinitive="true" />
+								</primaryItem>
+							</group>
+						</task>
+					</category>
+				</taskFormGroup>
+			</firstColumn>
+		</tab>
+	</backstage>
+</customUI>

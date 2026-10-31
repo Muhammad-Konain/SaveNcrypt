@@ -1,0 +1,125 @@
+﻿using Microsoft.Office.Core;
+using SaveNcrypt.Core;
+using System;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using Office = Microsoft.Office.Core;
+using PowerPoint = Microsoft.Office.Interop.PowerPoint;
+
+namespace SaveNcrypt.Slides
+{
+    [ComVisible(true)]
+    public class SaveAndEncrypt : Office.IRibbonExtensibility
+    {
+        private Office.IRibbonUI ribbon;
+
+        public SaveAndEncrypt()
+        {
+        }
+
+        public void SaveAndEncryptHandler(Office.IRibbonControl control)
+        {
+            PowerPoint.Presentation presentation = Globals.ThisAddIn.Application.ActivePresentation;
+
+            if (presentation == null)
+                return;
+
+            using (var dialog = new SaveFileDialog())
+            {
+                dialog.Title = "Save and Encrypt";
+                dialog.Filter = "PowerPoint Presentation (*.pptx)|*.pptx";
+                dialog.DefaultExt = "pptx";
+                dialog.AddExtension = true;
+                dialog.OverwritePrompt = true;
+                dialog.FileName = "Presentation.pptx";
+
+                if (dialog.ShowDialog() != DialogResult.OK)
+                    return;
+
+                string filePath = dialog.FileName;
+                string tempPath = Path.Combine(
+                    Path.GetTempPath(),
+                    Guid.NewGuid().ToString("N") + ".pptx");
+
+                try
+                {
+                    presentation.SaveAs(tempPath, PowerPoint.PpSaveAsFileType.ppSaveAsOpenXMLPresentation);
+
+                    if (!File.Exists(tempPath))
+                    {
+                        throw new IOException(
+                            "PowerPoint did not create the expected output file.");
+                    }
+
+                    EncryptionUtility encryptionUtility = new EncryptionUtility();
+                    encryptionUtility.EncryptHeader(tempPath, filePath);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "Save or encryption failed:\n" + ex.Message,
+                        "Save and Encrypt",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        public void OpenEncryptedFileHandler(IRibbonControl control)
+        {
+            using (OpenFileDialog openFileDialog = new OpenFileDialog())
+            {
+                openFileDialog.Filter = "Encrypted Files (*.enc;*.pptx)|*.enc;*.pptx|All Files (*.*)|*.*";
+                openFileDialog.Title = "Open Encrypted Presentation";
+
+                if (openFileDialog.ShowDialog() == DialogResult.OK)
+                {
+                    string filePath = openFileDialog.FileName;
+
+                    try
+                    {
+                        EncryptionUtility encryptionUtility = new EncryptionUtility();
+                        encryptionUtility.DecryptToFile(filePath, filePath);
+                        Globals.ThisAddIn.Application.Presentations.Open(filePath);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"Failed to open encrypted presentation: {ex.Message}");
+                    }
+                }
+            }
+        }
+
+        public string GetCustomUI(string ribbonID)
+        {
+            return GetResourceText("SaveNcrypt.Slides.SaveAndEncrypt.xml");
+        }
+
+        public void Ribbon_Load(Office.IRibbonUI ribbonUI)
+        {
+            this.ribbon = ribbonUI;
+        }
+
+        private static string GetResourceText(string resourceName)
+        {
+            Assembly asm = Assembly.GetExecutingAssembly();
+            string[] resourceNames = asm.GetManifestResourceNames();
+            for (int i = 0; i < resourceNames.Length; ++i)
+            {
+                if (string.Compare(resourceName, resourceNames[i], StringComparison.OrdinalIgnoreCase) == 0)
+                {
+                    using (StreamReader resourceReader = new StreamReader(asm.GetManifestResourceStream(resourceNames[i])))
+                    {
+                        if (resourceReader != null)
+                        {
+                            return resourceReader.ReadToEnd();
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+    }
+}

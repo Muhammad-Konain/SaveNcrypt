@@ -1,0 +1,125 @@
+using Microsoft.Office.Core;
+using SaveNcrypt.Core;
+using System;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using Office = Microsoft.Office.Core;
+using Excel = Microsoft.Office.Interop.Excel;
+
+namespace SaveNcrypt.Sheets
+{
+    [ComVisible(true)]
+    public class SaveAndEncrypt : Office.IRibbonExtensibility
+    {
+        private Office.IRibbonUI ribbon;
+
+        public SaveAndEncrypt()
+        {
+        }
+
+        public void SaveAndEncryptHandler(Office.IRibbonControl control)
+        {
+            Excel.Workbook workbook = Globals.ThisAddIn.Application.ActiveWorkbook;
+
+            if (workbook == null)
+                return;
+
+            using (var dialog = new SaveFileDialog())
+            {
+                dialog.Title = "Save and Encrypt";
+                dialog.Filter = "Excel Workbook (*.xlsx)|*.xlsx";
+                dialog.DefaultExt = "xlsx";
+                dialog.AddExtension = true;
+                dialog.OverwritePrompt = true;
+                dialog.FileName = "Workbook.xlsx";
+
+                if (dialog.ShowDialog() != DialogResult.OK)
+                    return;
+
+                string filePath = dialog.FileName;
+                string tempPath = Path.Combine(
+                    Path.GetTempPath(),
+                    Guid.NewGuid().ToString("N") + ".xlsx");
+
+                try
+                {
+                    workbook.SaveAs(tempPath, Excel.XlFileFormat.xlOpenXMLWorkbook);
+
+                    if (!File.Exists(tempPath))
+                    {
+                        throw new IOException(
+                            "Excel did not create the expected output file.");
+                    }
+
+                    EncryptionUtility encryptionUtility = new EncryptionUtility();
+                    encryptionUtility.EncryptHeader(tempPath, filePath);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "Save or encryption failed:\n" + ex.Message,
+                        "Save and Encrypt",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        public void OpenEncryptedFileHandler(IRibbonControl control)
+        {
+            using (OpenFileDialog openFileDialog = new OpenFileDialog())
+            {
+                openFileDialog.Filter = "Encrypted Files (*.enc;*.xlsx)|*.enc;*.xlsx|All Files (*.*)|*.*";
+                openFileDialog.Title = "Open Encrypted Workbook";
+
+                if (openFileDialog.ShowDialog() == DialogResult.OK)
+                {
+                    string filePath = openFileDialog.FileName;
+
+                    try
+                    {
+                        EncryptionUtility encryptionUtility = new EncryptionUtility();
+                        encryptionUtility.DecryptToFile(filePath, filePath);
+                        Globals.ThisAddIn.Application.Workbooks.Open(filePath);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"Failed to open encrypted workbook: {ex.Message}");
+                    }
+                }
+            }
+        }
+
+        public string GetCustomUI(string ribbonID)
+        {
+            return GetResourceText("SaveNcrypt.Sheets.SaveAndEncrypt.xml");
+        }
+
+        public void Ribbon_Load(Office.IRibbonUI ribbonUI)
+        {
+            this.ribbon = ribbonUI;
+        }
+
+        private static string GetResourceText(string resourceName)
+        {
+            Assembly asm = Assembly.GetExecutingAssembly();
+            string[] resourceNames = asm.GetManifestResourceNames();
+            for (int i = 0; i < resourceNames.Length; ++i)
+            {
+                if (string.Compare(resourceName, resourceNames[i], StringComparison.OrdinalIgnoreCase) == 0)
+                {
+                    using (StreamReader resourceReader = new StreamReader(asm.GetManifestResourceStream(resourceNames[i])))
+                    {
+                        if (resourceReader != null)
+                        {
+                            return resourceReader.ReadToEnd();
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+    }
+}

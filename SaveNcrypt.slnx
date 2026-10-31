@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="SaveNcrypt.Core/SaveNcrypt.Core.csproj" Id="e0e05296-5548-43c0-9d68-69f4583e26c8" />
+  <Project Path="SaveNcrypt.Sheets/SaveNcrypt.Sheets.csproj" Id="7da04579-1cf1-4295-880e-e9e97755644d" />
+  <Project Path="SaveNcrypt.Slides/SaveNcrypt.Slides.csproj" Id="d6aba18e-08d2-44fc-940f-c2ba491084d5" />
+  <Project Path="SaveNcrypt/SaveNcrypt.csproj" Id="cdc2cb15-e108-404a-bc62-69df93e44585" />
+</Solution>
