@@ -6,6 +6,7 @@
 			label="Save and Encrypt"
 			insertAfterMso="TabSave"
 			onAction="SaveAndEncryptHandler"
+			getEnabled="GetEnabled"
 			isDefinitive="true" />
 		<tab idMso="TabRecent">
 			<firstColumn>

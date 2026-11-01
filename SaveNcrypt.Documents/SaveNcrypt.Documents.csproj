@@ -21,11 +21,11 @@
     <ProjectTypeGuids>{BAA0C2D2-18E2-41B9-852F-F413020CAA33};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{CDC2CB15-E108-404A-BC62-69DF93E44585}</ProjectGuid>
+    <ProjectGuid>{17B157CA-50BB-46C6-BBAE-35B87EDC9C37}</ProjectGuid>
     <OutputType>Library</OutputType>
     <NoStandardLibraries>false</NoStandardLibraries>
-    <RootNamespace>SaveNcrypt</RootNamespace>
-    <AssemblyName>SaveNcrypt</AssemblyName>
+    <RootNamespace>SaveNcrypt.Documents</RootNamespace>
+    <AssemblyName>SaveNcrypt.Documents</AssemblyName>
     <LoadBehavior>3</LoadBehavior>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <DefineConstants>VSTO40</DefineConstants>
@@ -209,7 +209,7 @@
     <Compile Include="ThisAddIn.cs">
       <SubType>Code</SubType>
     </Compile>
-    <None Include="SaveNcrypt_TemporaryKey.pfx" />
+    <None Include="SaveNcrypt.Documents_TemporaryKey.pfx" />
     <None Include="ThisAddIn.Designer.xml">
       <DependentUpon>ThisAddIn.cs</DependentUpon>
     </None>
@@ -219,13 +219,13 @@
     <AppDesigner Include="Properties\" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="SaveAndEncrypt.xml" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\SaveNcrypt.Core\SaveNcrypt.Core.csproj">
       <Project>{e0e05296-5548-43c0-9d68-69f4583e26c8}</Project>
       <Name>SaveNcrypt.Core</Name>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="SaveAndEncrypt.xml" />
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
@@ -236,10 +236,10 @@
     <SignManifests>true</SignManifests>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestKeyFile>SaveNcrypt_TemporaryKey.pfx</ManifestKeyFile>
+    <ManifestKeyFile>SaveNcrypt.Documents_TemporaryKey.pfx</ManifestKeyFile>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestCertificateThumbprint>C336B8B22462FD2665FE3D5F7F99E1E4DFC43EAD</ManifestCertificateThumbprint>
+    <ManifestCertificateThumbprint>4B16A885887737657F8C0B46D6813CC1964C528A</ManifestCertificateThumbprint>
   </PropertyGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- Include additional build rules for an Office application add-in. -->
@@ -249,7 +249,7 @@
     <VisualStudio>
       <FlavorProperties GUID="{BAA0C2D2-18E2-41B9-852F-F413020CAA33}">
         <ProjectProperties HostName="Word" HostPackage="{29A7B9D7-A7F1-4328-8EF0-6B2D1A56B2C1}" OfficeVersion="15.0" VstxVersion="4.0" ApplicationType="Word" Language="cs" TemplatesPath="" DebugInfoExeName="#Software\Microsoft\Office\16.0\Word\InstallRoot\Path#WINWORD.EXE" DebugInfoCommandLine="/x" AddItemTemplatesGuid="{51063C3A-E220-4D12-8922-BDA915ACD783}" />
-        <Host Name="Word" GeneratedCodeNamespace="SaveNcrypt" IconIndex="0">
+        <Host Name="Word" GeneratedCodeNamespace="SaveNcrypt.Documents" IconIndex="0">
           <HostItem Name="ThisAddIn" Code="ThisAddIn.cs" CanonicalName="AddIn" CanActivate="false" IconIndex="1" Blueprint="ThisAddIn.Designer.xml" GeneratedCode="ThisAddIn.Designer.cs" />
         </Host>
       </FlavorProperties>

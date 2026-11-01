@@ -1,5 +1,6 @@
 ﻿using Microsoft.Office.Core;
 using SaveNcrypt.Core;
+using SaveNcrypt.Documents;
 using System;
 using System.IO;
 using System.Reflection;
@@ -39,26 +40,25 @@ namespace SaveNcrypt
                 if (dialog.ShowDialog() != DialogResult.OK)
                     return;
 
-                string filePath = dialog.FileName;
-
-                string tempPath = Path.Combine(
-                    Path.GetTempPath(),
-                    Guid.NewGuid().ToString("N") + ".docx");
-
                 try
                 {
+                    string filePath = dialog.FileName;
+                    
                     // 1. Save the document to the selected destination.
-                    document.SaveAs2(tempPath);
+                    document.SaveAs2(filePath);
 
-                    // 2. Ensure the saved file exists.
-                    if (!File.Exists(tempPath))
-                    {
-                        throw new IOException(
-                            "Word did not create the expected output file.");
-                    }
+                    // 2. Close the document to release the file lock before encryption.
+                    document.Close(Word.WdSaveOptions.wdDoNotSaveChanges);
 
+                    // 3. Encrypt the file.
                     EncryptionUtility encryptionUtility = new EncryptionUtility();
-                    encryptionUtility.EncryptHeader(tempPath, filePath);
+                    encryptionUtility.EncryptHeader(filePath);
+
+                    MessageBox.Show(
+                        "Document saved and encrypted successfully!",
+                        "Save and Encrypt",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
                 {
@@ -68,6 +68,19 @@ namespace SaveNcrypt
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                 }
+            }
+        }
+
+        public bool GetEnabled(IRibbonControl control)
+        {
+            // Returns true if one or more documents are open, otherwise false
+            try
+            {
+                return Globals.ThisAddIn.Application.Documents.Count > 0;
+            }
+            catch
+            {
+                return false;
             }
         }
 
@@ -84,19 +97,26 @@ namespace SaveNcrypt
 
                     try
                     {
-                        // TODO: Insert your decryption logic here to decrypt 
-                        // the file to a temp path if it's custom encrypted, 
-                        // or pass the password if using standard Office encryption.
-
+                        // 1. Decrypt the file in place.
                         EncryptionUtility encryptionUtility = new EncryptionUtility();
-                        encryptionUtility.DecryptToFile(filePath, filePath);
+                        encryptionUtility.DecryptToFile(filePath);
 
-                        // Open the document in Word
+                        // 2. Open the decrypted document in Word.
                         Globals.ThisAddIn.Application.Documents.Open(filePath);
+
+                        MessageBox.Show(
+                            "Document decrypted and opened successfully!",
+                            "Open Encrypted Document",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show($"Failed to open encrypted document: {ex.Message}");
+                        MessageBox.Show(
+                            $"Failed to open encrypted document: {ex.Message}",
+                            "Open Encrypted Document",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
                     }
                 }
             }

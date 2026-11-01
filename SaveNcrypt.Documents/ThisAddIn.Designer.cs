@@ -9,7 +9,7 @@
 //------------------------------------------------------------------------------
 
 #pragma warning disable 414
-namespace SaveNcrypt {
+namespace SaveNcrypt.Documents {
     
     
     /// 

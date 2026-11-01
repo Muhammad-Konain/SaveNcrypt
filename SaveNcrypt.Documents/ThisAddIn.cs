@@ -7,7 +7,7 @@ using Word = Microsoft.Office.Interop.Word;
 using Office = Microsoft.Office.Core;
 using Microsoft.Office.Tools.Word;
 
-namespace SaveNcrypt
+namespace SaveNcrypt.Documents
 {
     public partial class ThisAddIn
     {
@@ -23,7 +23,6 @@ namespace SaveNcrypt
         {
             return new SaveAndEncrypt();
         }
-
         #region VSTO generated code
 
         /// <summary>

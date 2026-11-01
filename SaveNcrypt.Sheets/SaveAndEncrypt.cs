@@ -19,9 +19,59 @@ namespace SaveNcrypt.Sheets
         {
         }
 
+        //public void SaveAndEncryptHandler(Office.IRibbonControl control)
+        //{
+        //    Excel.Workbook workbook = Globals.ThisAddIn.Application.ActiveWorkbook;
+
+        //    if (workbook == null)
+        //        return;
+
+        //    using (var dialog = new SaveFileDialog())
+        //    {
+        //        dialog.Title = "Save and Encrypt";
+        //        dialog.Filter = "Excel Workbook (*.xlsx)|*.xlsx";
+        //        dialog.DefaultExt = "xlsx";
+        //        dialog.AddExtension = true;
+        //        dialog.OverwritePrompt = true;
+        //        dialog.FileName = "Workbook.xlsx";
+
+        //        if (dialog.ShowDialog() != DialogResult.OK)
+        //            return;
+
+        //        string filePath = dialog.FileName;
+        //        string tempPath = Path.Combine(
+        //            Path.GetTempPath(),
+        //            Guid.NewGuid().ToString("N") + ".xlsx");
+
+        //        try
+        //        {
+        //            workbook.SaveAs(tempPath, Excel.XlFileFormat.xlOpenXMLWorkbook);
+
+        //            if (!File.Exists(tempPath))
+        //            {
+        //                throw new IOException(
+        //                    "Excel did not create the expected output file.");
+        //            }
+
+        //            EncryptionUtility encryptionUtility = new EncryptionUtility();
+        //            encryptionUtility.EncryptHeader(tempPath, filePath);
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            MessageBox.Show(
+        //                "Save or encryption failed:\n" + ex.Message,
+        //                "Save and Encrypt",
+        //                MessageBoxButtons.OK,
+        //                MessageBoxIcon.Error);
+        //        }
+        //    }
+        //}
+
+
         public void SaveAndEncryptHandler(Office.IRibbonControl control)
         {
-            Excel.Workbook workbook = Globals.ThisAddIn.Application.ActiveWorkbook;
+            Excel.Workbook workbook =
+                Globals.ThisAddIn.Application.ActiveWorkbook;
 
             if (workbook == null)
                 return;
@@ -38,23 +88,29 @@ namespace SaveNcrypt.Sheets
                 if (dialog.ShowDialog() != DialogResult.OK)
                     return;
 
-                string filePath = dialog.FileName;
-                string tempPath = Path.Combine(
-                    Path.GetTempPath(),
-                    Guid.NewGuid().ToString("N") + ".xlsx");
-
                 try
                 {
-                    workbook.SaveAs(tempPath, Excel.XlFileFormat.xlOpenXMLWorkbook);
+                    string filePath = dialog.FileName;
 
-                    if (!File.Exists(tempPath))
-                    {
-                        throw new IOException(
-                            "Excel did not create the expected output file.");
-                    }
+                    // 1. Save the workbook to the selected destination.
+                    workbook.SaveAs(
+                        filePath,
+                        Excel.XlFileFormat.xlOpenXMLWorkbook);
 
-                    EncryptionUtility encryptionUtility = new EncryptionUtility();
-                    encryptionUtility.EncryptHeader(tempPath, filePath);
+                    // 2. Close the workbook to release the file lock.
+                    workbook.Close(false);
+
+                    // 3. Encrypt the file at the same path.
+                    EncryptionUtility encryptionUtility =
+                        new EncryptionUtility();
+
+                    encryptionUtility.EncryptHeader(filePath);
+
+                    MessageBox.Show(
+                        "Workbook saved and encrypted successfully!",
+                        "Save and Encrypt",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
                 {
@@ -67,6 +123,18 @@ namespace SaveNcrypt.Sheets
             }
         }
 
+        public bool GetEnabled(IRibbonControl control)
+        {
+            // Returns true if one or more documents are open, otherwise false
+            try
+            {
+                return Globals.ThisAddIn.Application.Workbooks.Count > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
         public void OpenEncryptedFileHandler(IRibbonControl control)
         {
             using (OpenFileDialog openFileDialog = new OpenFileDialog())
@@ -81,7 +149,7 @@ namespace SaveNcrypt.Sheets
                     try
                     {
                         EncryptionUtility encryptionUtility = new EncryptionUtility();
-                        encryptionUtility.DecryptToFile(filePath, filePath);
+                        encryptionUtility.DecryptToFile(filePath);
                         Globals.ThisAddIn.Application.Workbooks.Open(filePath);
                     }
                     catch (Exception ex)

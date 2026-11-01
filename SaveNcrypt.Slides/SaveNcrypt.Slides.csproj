@@ -206,7 +206,6 @@
     <Compile Include="ThisAddIn.cs">
       <SubType>Code</SubType>
     </Compile>
-    <EmbeddedResource Include="SaveAndEncrypt.xml" />
     <None Include="SaveNcrypt.Slides_TemporaryKey.pfx" />
     <None Include="ThisAddIn.Designer.xml">
       <DependentUpon>ThisAddIn.cs</DependentUpon>
@@ -215,9 +214,6 @@
       <DependentUpon>ThisAddIn.Designer.xml</DependentUpon>
     </Compile>
     <AppDesigner Include="Properties\" />
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="SaveAndEncrypt.xml" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SaveNcrypt.Core\SaveNcrypt.Core.csproj">
@@ -230,6 +226,9 @@
       <Project>{E4E0EF63-9A2E-4F38-BB0D-7F0D8EA798E8}</Project>
       <Name>SaveNcrypt.Core</Name>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="SaveAndEncrypt.xml" />
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>

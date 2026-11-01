@@ -21,7 +21,8 @@ namespace SaveNcrypt.Slides
 
         public void SaveAndEncryptHandler(Office.IRibbonControl control)
         {
-            PowerPoint.Presentation presentation = Globals.ThisAddIn.Application.ActivePresentation;
+            PowerPoint.Presentation presentation =
+                Globals.ThisAddIn.Application.ActivePresentation;
 
             if (presentation == null)
                 return;
@@ -38,23 +39,29 @@ namespace SaveNcrypt.Slides
                 if (dialog.ShowDialog() != DialogResult.OK)
                     return;
 
-                string filePath = dialog.FileName;
-                string tempPath = Path.Combine(
-                    Path.GetTempPath(),
-                    Guid.NewGuid().ToString("N") + ".pptx");
-
                 try
                 {
-                    presentation.SaveAs(tempPath, PowerPoint.PpSaveAsFileType.ppSaveAsOpenXMLPresentation);
+                    string filePath = dialog.FileName;
 
-                    if (!File.Exists(tempPath))
-                    {
-                        throw new IOException(
-                            "PowerPoint did not create the expected output file.");
-                    }
+                    // 1. Save presentation to the selected destination.
+                    presentation.SaveAs(
+                        filePath,
+                        PowerPoint.PpSaveAsFileType.ppSaveAsOpenXMLPresentation);
 
-                    EncryptionUtility encryptionUtility = new EncryptionUtility();
-                    encryptionUtility.EncryptHeader(tempPath, filePath);
+                    // 2. Close presentation to release the file lock.
+                    presentation.Close();
+
+                    // 3. Encrypt the file at the same path.
+                    EncryptionUtility encryptionUtility =
+                        new EncryptionUtility();
+
+                    encryptionUtility.EncryptHeader(filePath);
+
+                    MessageBox.Show(
+                        "Presentation saved and encrypted successfully!",
+                        "Save and Encrypt",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
                 {
@@ -81,7 +88,7 @@ namespace SaveNcrypt.Slides
                     try
                     {
                         EncryptionUtility encryptionUtility = new EncryptionUtility();
-                        encryptionUtility.DecryptToFile(filePath, filePath);
+                        encryptionUtility.DecryptToFile(filePath);
                         Globals.ThisAddIn.Application.Presentations.Open(filePath);
                     }
                     catch (Exception ex)
