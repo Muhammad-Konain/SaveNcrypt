@@ -48,6 +48,10 @@ namespace SaveNcrypt.Slides
                         filePath,
                         PowerPoint.PpSaveAsFileType.ppSaveAsOpenXMLPresentation);
 
+                    // Avoid close-handler re-encrypt (would double-encrypt).
+                    EncryptedSession.Unmark(presentation.FullName);
+                    EncryptedSession.Unmark(filePath);
+
                     // 2. Close presentation to release the file lock.
                     presentation.Close();
 
@@ -90,6 +94,9 @@ namespace SaveNcrypt.Slides
                         EncryptionUtility encryptionUtility = new EncryptionUtility();
                         encryptionUtility.DecryptToFile(filePath);
                         Globals.ThisAddIn.Application.Presentations.Open(filePath);
+
+                        // Remember this session so Ctrl+S re-encrypts.
+                        EncryptedSession.MarkOpened(filePath);
                     }
                     catch (Exception ex)
                     {

@@ -47,6 +47,10 @@ namespace SaveNcrypt
                     // 1. Save the document to the selected destination.
                     document.SaveAs2(filePath);
 
+                    // Avoid close-handler re-encrypt (would double-encrypt).
+                    EncryptedSession.Unmark(document.FullName);
+                    EncryptedSession.Unmark(filePath);
+
                     // 2. Close the document to release the file lock before encryption.
                     document.Close(Word.WdSaveOptions.wdDoNotSaveChanges);
 
@@ -103,6 +107,9 @@ namespace SaveNcrypt
 
                         // 2. Open the decrypted document in Word.
                         Globals.ThisAddIn.Application.Documents.Open(filePath);
+
+                        // 3. Remember this session so Ctrl+S re-encrypts.
+                        EncryptedSession.MarkOpened(filePath);
 
                         MessageBox.Show(
                             "Document decrypted and opened successfully!",

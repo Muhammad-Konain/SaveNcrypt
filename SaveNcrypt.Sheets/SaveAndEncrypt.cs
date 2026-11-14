@@ -97,6 +97,10 @@ namespace SaveNcrypt.Sheets
                         filePath,
                         Excel.XlFileFormat.xlOpenXMLWorkbook);
 
+                    // Avoid close-handler re-encrypt (would double-encrypt).
+                    EncryptedSession.Unmark(workbook.FullName);
+                    EncryptedSession.Unmark(filePath);
+
                     // 2. Close the workbook to release the file lock.
                     workbook.Close(false);
 
@@ -151,6 +155,9 @@ namespace SaveNcrypt.Sheets
                         EncryptionUtility encryptionUtility = new EncryptionUtility();
                         encryptionUtility.DecryptToFile(filePath);
                         Globals.ThisAddIn.Application.Workbooks.Open(filePath);
+
+                        // Remember this session so Ctrl+S re-encrypts.
+                        EncryptedSession.MarkOpened(filePath);
                     }
                     catch (Exception ex)
                     {
