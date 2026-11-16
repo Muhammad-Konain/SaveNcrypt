@@ -49,7 +49,8 @@ namespace SaveNcrypt.Sheets
 
             try
             {
-                string targetPath = currentPath;
+                string workingPath = currentPath;
+                string canonicalPath = EncryptedSession.GetCanonicalPath(workingPath);
 
                 if (SaveAsUI || string.IsNullOrEmpty(Wb.Path))
                 {
@@ -60,27 +61,29 @@ namespace SaveNcrypt.Sheets
                         dialog.DefaultExt = "xlsx";
                         dialog.AddExtension = true;
                         dialog.OverwritePrompt = true;
-                        dialog.FileName = string.IsNullOrEmpty(Wb.Path)
-                            ? "Workbook.xlsx"
-                            : Path.GetFileName(currentPath);
+                        dialog.FileName = Path.GetFileName(canonicalPath) ?? "Workbook.xlsx";
 
                         if (dialog.ShowDialog() != DialogResult.OK)
                             return;
 
-                        targetPath = dialog.FileName;
+                        canonicalPath = dialog.FileName;
                     }
 
-                    Wb.SaveAs(targetPath, Excel.XlFileFormat.xlOpenXMLWorkbook);
-
-                    if (!PathsEqual(currentPath, targetPath))
-                        EncryptedSession.Transfer(currentPath, targetPath);
+                    EncryptedSession.SetCanonicalPath(workingPath, canonicalPath);
                 }
+
+                // Persist the open (plaintext working) workbook, then write
+                // the encrypted form to the canonical path. Excel keeps a lock
+                // on the working file, so encryption must target a different path.
+                Wb.Save();
+                workingPath = Wb.FullName;
+
+                if (!EncryptedSession.IsTracked(workingPath))
+                    EncryptedSession.MarkOpened(workingPath, canonicalPath);
                 else
-                {
-                    Wb.Save();
-                }
+                    EncryptedSession.SetCanonicalPath(workingPath, canonicalPath);
 
-                ReEncryptAfterSave(targetPath);
+                ReEncryptAfterSave(workingPath, canonicalPath);
             }
             catch (Exception ex)
             {
@@ -114,25 +117,40 @@ namespace SaveNcrypt.Sheets
             if (!EncryptedSession.IsTracked(path))
                 return;
 
-            SchedulePostCloseEncrypt(path);
+            string canonicalPath = EncryptedSession.GetCanonicalPath(path);
+            SchedulePostCloseEncrypt(path, canonicalPath);
         }
 
-        private void ReEncryptAfterSave(string path)
+        private void ReEncryptAfterSave(string workingPath, string canonicalPath)
         {
-            EncryptedSession.SetDiskEncrypted(path, false);
+            EncryptedSession.SetDiskEncrypted(workingPath, false);
 
             try
             {
-                _encryptionUtility.EncryptHeader(path);
-                EncryptedSession.SetDiskEncrypted(path, true);
+                if (PathsEqual(workingPath, canonicalPath))
+                {
+                    // Same-path mode (rare for Excel); best-effort in place.
+                    _encryptionUtility.EncryptHeader(workingPath);
+                }
+                else
+                {
+                    // Read the saved working copy and write encrypted bytes
+                    // to the user's real file (not locked by Excel).
+                    _encryptionUtility.EncryptHeader(workingPath, canonicalPath);
+                }
+
+                EncryptedSession.SetDiskEncrypted(workingPath, true);
             }
-            catch
+            catch (Exception ex)
             {
-                EncryptedSession.SetDiskEncrypted(path, false);
+                EncryptedSession.SetDiskEncrypted(workingPath, false);
+                throw new IOException(
+                    "Could not write encrypted workbook to:\n" + canonicalPath,
+                    ex);
             }
         }
 
-        private void SchedulePostCloseEncrypt(string path)
+        private void SchedulePostCloseEncrypt(string workingPath, string canonicalPath)
         {
             int attempts = 0;
             var timer = new Timer { Interval = 250 };
@@ -141,7 +159,7 @@ namespace SaveNcrypt.Sheets
             {
                 attempts++;
 
-                if (IsWorkbookOpen(path))
+                if (IsWorkbookOpen(workingPath))
                 {
                     if (attempts >= 120)
                     {
@@ -157,11 +175,14 @@ namespace SaveNcrypt.Sheets
 
                 try
                 {
-                    if (EncryptedSession.IsTracked(path) &&
-                        !EncryptedSession.IsDiskEncrypted(path) &&
-                        File.Exists(path))
+                    if (EncryptedSession.IsTracked(workingPath) &&
+                        !EncryptedSession.IsDiskEncrypted(workingPath) &&
+                        File.Exists(workingPath))
                     {
-                        _encryptionUtility.EncryptHeader(path);
+                        if (PathsEqual(workingPath, canonicalPath))
+                            _encryptionUtility.EncryptHeader(workingPath);
+                        else
+                            _encryptionUtility.EncryptHeader(workingPath, canonicalPath);
                     }
                 }
                 catch (Exception ex)
@@ -174,11 +195,40 @@ namespace SaveNcrypt.Sheets
                 }
                 finally
                 {
-                    EncryptedSession.Unmark(path);
+                    TryDeleteWorkingCopy(workingPath, canonicalPath);
+                    EncryptedSession.Unmark(workingPath);
                 }
             };
 
             timer.Start();
+        }
+
+        private static void TryDeleteWorkingCopy(string workingPath, string canonicalPath)
+        {
+            if (string.IsNullOrEmpty(workingPath) || PathsEqual(workingPath, canonicalPath))
+                return;
+
+            try
+            {
+                string marker = Path.Combine(
+                    Path.GetTempPath(),
+                    "SaveNcrypt");
+
+                string fullWorking = Path.GetFullPath(workingPath);
+                string fullMarker = Path.GetFullPath(marker);
+
+                if (fullWorking.StartsWith(
+                        fullMarker,
+                        StringComparison.OrdinalIgnoreCase) &&
+                    File.Exists(fullWorking))
+                {
+                    File.Delete(fullWorking);
+                }
+            }
+            catch
+            {
+                // Best-effort temp cleanup only.
+            }
         }
 
         private bool IsWorkbookOpen(string path)

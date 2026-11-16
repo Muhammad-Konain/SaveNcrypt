@@ -149,18 +149,58 @@ namespace SaveNcrypt.Sheets
                 if (openFileDialog.ShowDialog() == DialogResult.OK)
                 {
                     string filePath = openFileDialog.FileName;
+                    string workingPath = null;
+                    bool leftPlaintextOnDisk = false;
+                    EncryptionUtility encryptionUtility = new EncryptionUtility();
 
                     try
                     {
-                        EncryptionUtility encryptionUtility = new EncryptionUtility();
+                        // 1. Decrypt the real file in place (temporary plaintext).
                         encryptionUtility.DecryptToFile(filePath);
-                        Globals.ThisAddIn.Application.Workbooks.Open(filePath);
+                        leftPlaintextOnDisk = true;
 
-                        // Remember this session so Ctrl+S re-encrypts.
-                        EncryptedSession.MarkOpened(filePath);
+                        // 2. Excel locks open workbooks, so edit a temp working copy
+                        //    and keep the user's path as the encrypted canonical file.
+                        string workDir = Path.Combine(
+                            Path.GetTempPath(),
+                            "SaveNcrypt",
+                            "Sheets");
+                        Directory.CreateDirectory(workDir);
+
+                        workingPath = Path.Combine(
+                            workDir,
+                            Path.GetFileNameWithoutExtension(filePath) +
+                            "_" +
+                            Guid.NewGuid().ToString("N") +
+                            Path.GetExtension(filePath));
+
+                        File.Copy(filePath, workingPath, true);
+
+                        // 3. Restore encryption on the real path immediately.
+                        encryptionUtility.EncryptHeader(filePath);
+                        leftPlaintextOnDisk = false;
+
+                        // 4. Open the working copy and track it for Ctrl+S.
+                        Excel.Workbook workbook =
+                            Globals.ThisAddIn.Application.Workbooks.Open(workingPath);
+
+                        EncryptedSession.MarkOpened(workbook.FullName, filePath);
+                        EncryptedSession.SetDiskEncrypted(workbook.FullName, true);
                     }
                     catch (Exception ex)
                     {
+                        if (leftPlaintextOnDisk)
+                        {
+                            try { encryptionUtility.EncryptHeader(filePath); }
+                            catch { }
+                        }
+
+                        if (!string.IsNullOrEmpty(workingPath) && File.Exists(workingPath))
+                        {
+                            try { File.Delete(workingPath); }
+                            catch { }
+                        }
+
                         MessageBox.Show($"Failed to open encrypted workbook: {ex.Message}");
                     }
                 }

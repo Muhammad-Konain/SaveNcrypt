@@ -43,8 +43,58 @@ namespace SaveNcrypt.Slides
             if (!EncryptedSession.IsTracked(pathBefore))
                 return;
 
-            // PowerPoint has no SaveAsUI flag. Let the save finish, then re-encrypt.
-            ScheduleEncryptAfterSave(Pres, pathBefore);
+            // PowerPoint has no SaveAsUI flag. Cancel native save, persist the
+            // working copy ourselves, then encrypt to the canonical path.
+            Cancel = true;
+            _handlingEncryptedSave = true;
+
+            try
+            {
+                string workingPath = pathBefore;
+                string canonicalPath = EncryptedSession.GetCanonicalPath(workingPath);
+
+                if (string.IsNullOrEmpty(Pres.Path))
+                {
+                    using (var dialog = new SaveFileDialog())
+                    {
+                        dialog.Title = "Save Encrypted Presentation";
+                        dialog.Filter = "PowerPoint Presentation (*.pptx)|*.pptx";
+                        dialog.DefaultExt = "pptx";
+                        dialog.AddExtension = true;
+                        dialog.OverwritePrompt = true;
+                        dialog.FileName = Path.GetFileName(canonicalPath) ?? "Presentation.pptx";
+
+                        if (dialog.ShowDialog() != DialogResult.OK)
+                            return;
+
+                        canonicalPath = dialog.FileName;
+                    }
+
+                    EncryptedSession.SetCanonicalPath(workingPath, canonicalPath);
+                }
+
+                Pres.Save();
+                workingPath = Pres.FullName;
+
+                if (!EncryptedSession.IsTracked(workingPath))
+                    EncryptedSession.MarkOpened(workingPath, canonicalPath);
+                else
+                    EncryptedSession.SetCanonicalPath(workingPath, canonicalPath);
+
+                ReEncryptAfterSave(workingPath, canonicalPath);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Encrypted save failed:\n" + ex.Message,
+                    "SaveNcrypt",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            finally
+            {
+                _handlingEncryptedSave = false;
+            }
         }
 
         private void Application_PresentationBeforeClose(
@@ -67,75 +117,37 @@ namespace SaveNcrypt.Slides
             if (!EncryptedSession.IsTracked(path))
                 return;
 
-            SchedulePostCloseEncrypt(path);
+            string canonicalPath = EncryptedSession.GetCanonicalPath(path);
+            SchedulePostCloseEncrypt(path, canonicalPath);
         }
 
-        private void ScheduleEncryptAfterSave(
-            PowerPoint.Presentation presentation,
-            string pathBefore)
+        private void ReEncryptAfterSave(string workingPath, string canonicalPath)
         {
-            int attempts = 0;
-            var timer = new Timer { Interval = 200 };
-
-            timer.Tick += (sender, args) =>
-            {
-                attempts++;
-
-                try
-                {
-                    if (presentation == null)
-                    {
-                        timer.Stop();
-                        timer.Dispose();
-                        return;
-                    }
-
-                    // Wait until PowerPoint reports the presentation as saved.
-                    if (!presentation.Saved && attempts < 25)
-                        return;
-
-                    timer.Stop();
-                    timer.Dispose();
-
-                    string pathAfter = presentation.FullName;
-
-                    if (!PathsEqual(pathBefore, pathAfter))
-                        EncryptedSession.Transfer(pathBefore, pathAfter);
-
-                    if (!EncryptedSession.IsTracked(pathAfter))
-                        EncryptedSession.MarkOpened(pathAfter);
-
-                    ReEncryptAfterSave(pathAfter);
-                }
-                catch
-                {
-                    if (attempts >= 25)
-                    {
-                        timer.Stop();
-                        timer.Dispose();
-                    }
-                }
-            };
-
-            timer.Start();
-        }
-
-        private void ReEncryptAfterSave(string path)
-        {
-            EncryptedSession.SetDiskEncrypted(path, false);
+            EncryptedSession.SetDiskEncrypted(workingPath, false);
 
             try
             {
-                _encryptionUtility.EncryptHeader(path);
-                EncryptedSession.SetDiskEncrypted(path, true);
+                if (PathsEqual(workingPath, canonicalPath))
+                {
+                    _encryptionUtility.EncryptHeader(workingPath);
+                }
+                else
+                {
+                    _encryptionUtility.EncryptHeader(workingPath, canonicalPath);
+                }
+
+                EncryptedSession.SetDiskEncrypted(workingPath, true);
             }
-            catch
+            catch (Exception ex)
             {
-                EncryptedSession.SetDiskEncrypted(path, false);
+                EncryptedSession.SetDiskEncrypted(workingPath, false);
+                throw new IOException(
+                    "Could not write encrypted presentation to:\n" + canonicalPath,
+                    ex);
             }
         }
 
-        private void SchedulePostCloseEncrypt(string path)
+        private void SchedulePostCloseEncrypt(string workingPath, string canonicalPath)
         {
             int attempts = 0;
             var timer = new Timer { Interval = 250 };
@@ -144,7 +156,7 @@ namespace SaveNcrypt.Slides
             {
                 attempts++;
 
-                if (IsPresentationOpen(path))
+                if (IsPresentationOpen(workingPath))
                 {
                     if (attempts >= 120)
                     {
@@ -160,11 +172,14 @@ namespace SaveNcrypt.Slides
 
                 try
                 {
-                    if (EncryptedSession.IsTracked(path) &&
-                        !EncryptedSession.IsDiskEncrypted(path) &&
-                        File.Exists(path))
+                    if (EncryptedSession.IsTracked(workingPath) &&
+                        !EncryptedSession.IsDiskEncrypted(workingPath) &&
+                        File.Exists(workingPath))
                     {
-                        _encryptionUtility.EncryptHeader(path);
+                        if (PathsEqual(workingPath, canonicalPath))
+                            _encryptionUtility.EncryptHeader(workingPath);
+                        else
+                            _encryptionUtility.EncryptHeader(workingPath, canonicalPath);
                     }
                 }
                 catch (Exception ex)
@@ -177,11 +192,40 @@ namespace SaveNcrypt.Slides
                 }
                 finally
                 {
-                    EncryptedSession.Unmark(path);
+                    TryDeleteWorkingCopy(workingPath, canonicalPath);
+                    EncryptedSession.Unmark(workingPath);
                 }
             };
 
             timer.Start();
+        }
+
+        private static void TryDeleteWorkingCopy(string workingPath, string canonicalPath)
+        {
+            if (string.IsNullOrEmpty(workingPath) || PathsEqual(workingPath, canonicalPath))
+                return;
+
+            try
+            {
+                string marker = Path.Combine(
+                    Path.GetTempPath(),
+                    "SaveNcrypt");
+
+                string fullWorking = Path.GetFullPath(workingPath);
+                string fullMarker = Path.GetFullPath(marker);
+
+                if (fullWorking.StartsWith(
+                        fullMarker,
+                        StringComparison.OrdinalIgnoreCase) &&
+                    File.Exists(fullWorking))
+                {
+                    File.Delete(fullWorking);
+                }
+            }
+            catch
+            {
+                // Best-effort temp cleanup only.
+            }
         }
 
         private bool IsPresentationOpen(string path)

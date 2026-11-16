@@ -98,27 +98,58 @@ namespace SaveNcrypt
                 if (openFileDialog.ShowDialog() == DialogResult.OK)
                 {
                     string filePath = openFileDialog.FileName;
+                    string workingPath = null;
+                    bool leftPlaintextOnDisk = false;
+                    EncryptionUtility encryptionUtility = new EncryptionUtility();
 
                     try
                     {
-                        // 1. Decrypt the file in place.
-                        EncryptionUtility encryptionUtility = new EncryptionUtility();
+                        // 1. Decrypt the real file in place (temporary plaintext).
                         encryptionUtility.DecryptToFile(filePath);
+                        leftPlaintextOnDisk = true;
 
-                        // 2. Open the decrypted document in Word.
-                        Globals.ThisAddIn.Application.Documents.Open(filePath);
+                        // 2. Word may lock open documents, so edit a temp working copy
+                        //    and keep the user's path as the encrypted canonical file.
+                        string workDir = Path.Combine(
+                            Path.GetTempPath(),
+                            "SaveNcrypt",
+                            "Documents");
+                        Directory.CreateDirectory(workDir);
 
-                        // 3. Remember this session so Ctrl+S re-encrypts.
-                        EncryptedSession.MarkOpened(filePath);
+                        workingPath = Path.Combine(
+                            workDir,
+                            Path.GetFileNameWithoutExtension(filePath) +
+                            "_" +
+                            Guid.NewGuid().ToString("N") +
+                            Path.GetExtension(filePath));
 
-                        MessageBox.Show(
-                            "Document decrypted and opened successfully!",
-                            "Open Encrypted Document",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Information);
+                        File.Copy(filePath, workingPath, true);
+
+                        // 3. Restore encryption on the real path immediately.
+                        encryptionUtility.EncryptHeader(filePath);
+                        leftPlaintextOnDisk = false;
+
+                        // 4. Open the working copy and track it for Ctrl+S.
+                        Word.Document document =
+                            Globals.ThisAddIn.Application.Documents.Open(workingPath);
+
+                        EncryptedSession.MarkOpened(document.FullName, filePath);
+                        EncryptedSession.SetDiskEncrypted(document.FullName, true);
                     }
                     catch (Exception ex)
                     {
+                        if (leftPlaintextOnDisk)
+                        {
+                            try { encryptionUtility.EncryptHeader(filePath); }
+                            catch { }
+                        }
+
+                        if (!string.IsNullOrEmpty(workingPath) && File.Exists(workingPath))
+                        {
+                            try { File.Delete(workingPath); }
+                            catch { }
+                        }
+
                         MessageBox.Show(
                             $"Failed to open encrypted document: {ex.Message}",
                             "Open Encrypted Document",
@@ -133,7 +164,7 @@ namespace SaveNcrypt
 
         public string GetCustomUI(string ribbonID)
         {
-            return GetResourceText("SaveNcrypt.SaveAndEncrypt.xml");
+            return GetResourceText("SaveNcrypt.Documents.SaveAndEncrypt.xml");
         }
 
         #endregion

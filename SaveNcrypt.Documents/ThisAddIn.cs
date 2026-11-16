@@ -49,7 +49,8 @@ namespace SaveNcrypt.Documents
 
             try
             {
-                string targetPath = currentPath;
+                string workingPath = currentPath;
+                string canonicalPath = EncryptedSession.GetCanonicalPath(workingPath);
 
                 if (SaveAsUI || string.IsNullOrEmpty(Doc.Path))
                 {
@@ -60,27 +61,29 @@ namespace SaveNcrypt.Documents
                         dialog.DefaultExt = "docx";
                         dialog.AddExtension = true;
                         dialog.OverwritePrompt = true;
-                        dialog.FileName = string.IsNullOrEmpty(Doc.Path)
-                            ? "Document.docx"
-                            : Path.GetFileName(currentPath);
+                        dialog.FileName = Path.GetFileName(canonicalPath) ?? "Document.docx";
 
                         if (dialog.ShowDialog() != DialogResult.OK)
                             return;
 
-                        targetPath = dialog.FileName;
+                        canonicalPath = dialog.FileName;
                     }
 
-                    Doc.SaveAs2(targetPath);
-
-                    if (!PathsEqual(currentPath, targetPath))
-                        EncryptedSession.Transfer(currentPath, targetPath);
+                    EncryptedSession.SetCanonicalPath(workingPath, canonicalPath);
                 }
+
+                // Persist the open (plaintext working) document, then write
+                // the encrypted form to the canonical path. Word may lock the
+                // working file, so encryption targets a different path.
+                Doc.Save();
+                workingPath = Doc.FullName;
+
+                if (!EncryptedSession.IsTracked(workingPath))
+                    EncryptedSession.MarkOpened(workingPath, canonicalPath);
                 else
-                {
-                    Doc.Save();
-                }
+                    EncryptedSession.SetCanonicalPath(workingPath, canonicalPath);
 
-                ReEncryptAfterSave(targetPath);
+                ReEncryptAfterSave(workingPath, canonicalPath);
             }
             catch (Exception ex)
             {
@@ -114,26 +117,37 @@ namespace SaveNcrypt.Documents
             if (!EncryptedSession.IsTracked(path))
                 return;
 
-            SchedulePostCloseEncrypt(path);
+            string canonicalPath = EncryptedSession.GetCanonicalPath(path);
+            SchedulePostCloseEncrypt(path, canonicalPath);
         }
 
-        private void ReEncryptAfterSave(string path)
+        private void ReEncryptAfterSave(string workingPath, string canonicalPath)
         {
-            EncryptedSession.SetDiskEncrypted(path, false);
+            EncryptedSession.SetDiskEncrypted(workingPath, false);
 
             try
             {
-                _encryptionUtility.EncryptHeader(path);
-                EncryptedSession.SetDiskEncrypted(path, true);
+                if (PathsEqual(workingPath, canonicalPath))
+                {
+                    _encryptionUtility.EncryptHeader(workingPath);
+                }
+                else
+                {
+                    _encryptionUtility.EncryptHeader(workingPath, canonicalPath);
+                }
+
+                EncryptedSession.SetDiskEncrypted(workingPath, true);
             }
-            catch
+            catch (Exception ex)
             {
-                // Office may still lock the file; close handler will retry.
-                EncryptedSession.SetDiskEncrypted(path, false);
+                EncryptedSession.SetDiskEncrypted(workingPath, false);
+                throw new IOException(
+                    "Could not write encrypted document to:\n" + canonicalPath,
+                    ex);
             }
         }
 
-        private void SchedulePostCloseEncrypt(string path)
+        private void SchedulePostCloseEncrypt(string workingPath, string canonicalPath)
         {
             int attempts = 0;
             var timer = new Timer { Interval = 250 };
@@ -142,7 +156,7 @@ namespace SaveNcrypt.Documents
             {
                 attempts++;
 
-                if (IsDocumentOpen(path))
+                if (IsDocumentOpen(workingPath))
                 {
                     if (attempts >= 120)
                     {
@@ -158,11 +172,14 @@ namespace SaveNcrypt.Documents
 
                 try
                 {
-                    if (EncryptedSession.IsTracked(path) &&
-                        !EncryptedSession.IsDiskEncrypted(path) &&
-                        File.Exists(path))
+                    if (EncryptedSession.IsTracked(workingPath) &&
+                        !EncryptedSession.IsDiskEncrypted(workingPath) &&
+                        File.Exists(workingPath))
                     {
-                        _encryptionUtility.EncryptHeader(path);
+                        if (PathsEqual(workingPath, canonicalPath))
+                            _encryptionUtility.EncryptHeader(workingPath);
+                        else
+                            _encryptionUtility.EncryptHeader(workingPath, canonicalPath);
                     }
                 }
                 catch (Exception ex)
@@ -175,11 +192,40 @@ namespace SaveNcrypt.Documents
                 }
                 finally
                 {
-                    EncryptedSession.Unmark(path);
+                    TryDeleteWorkingCopy(workingPath, canonicalPath);
+                    EncryptedSession.Unmark(workingPath);
                 }
             };
 
             timer.Start();
+        }
+
+        private static void TryDeleteWorkingCopy(string workingPath, string canonicalPath)
+        {
+            if (string.IsNullOrEmpty(workingPath) || PathsEqual(workingPath, canonicalPath))
+                return;
+
+            try
+            {
+                string marker = Path.Combine(
+                    Path.GetTempPath(),
+                    "SaveNcrypt");
+
+                string fullWorking = Path.GetFullPath(workingPath);
+                string fullMarker = Path.GetFullPath(marker);
+
+                if (fullWorking.StartsWith(
+                        fullMarker,
+                        StringComparison.OrdinalIgnoreCase) &&
+                    File.Exists(fullWorking))
+                {
+                    File.Delete(fullWorking);
+                }
+            }
+            catch
+            {
+                // Best-effort temp cleanup only.
+            }
         }
 
         private bool IsDocumentOpen(string path)

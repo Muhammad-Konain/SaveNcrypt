@@ -88,18 +88,58 @@ namespace SaveNcrypt.Slides
                 if (openFileDialog.ShowDialog() == DialogResult.OK)
                 {
                     string filePath = openFileDialog.FileName;
+                    string workingPath = null;
+                    bool leftPlaintextOnDisk = false;
+                    EncryptionUtility encryptionUtility = new EncryptionUtility();
 
                     try
                     {
-                        EncryptionUtility encryptionUtility = new EncryptionUtility();
+                        // 1. Decrypt the real file in place (temporary plaintext).
                         encryptionUtility.DecryptToFile(filePath);
-                        Globals.ThisAddIn.Application.Presentations.Open(filePath);
+                        leftPlaintextOnDisk = true;
 
-                        // Remember this session so Ctrl+S re-encrypts.
-                        EncryptedSession.MarkOpened(filePath);
+                        // 2. PowerPoint may lock open presentations, so edit a temp
+                        //    working copy and keep the user's path as the encrypted file.
+                        string workDir = Path.Combine(
+                            Path.GetTempPath(),
+                            "SaveNcrypt",
+                            "Slides");
+                        Directory.CreateDirectory(workDir);
+
+                        workingPath = Path.Combine(
+                            workDir,
+                            Path.GetFileNameWithoutExtension(filePath) +
+                            "_" +
+                            Guid.NewGuid().ToString("N") +
+                            Path.GetExtension(filePath));
+
+                        File.Copy(filePath, workingPath, true);
+
+                        // 3. Restore encryption on the real path immediately.
+                        encryptionUtility.EncryptHeader(filePath);
+                        leftPlaintextOnDisk = false;
+
+                        // 4. Open the working copy and track it for Ctrl+S.
+                        PowerPoint.Presentation presentation =
+                            Globals.ThisAddIn.Application.Presentations.Open(workingPath);
+
+                        EncryptedSession.MarkOpened(presentation.FullName, filePath);
+                        EncryptedSession.SetDiskEncrypted(presentation.FullName, true);
                     }
                     catch (Exception ex)
                     {
+                        if (leftPlaintextOnDisk)
+                        {
+                            try { encryptionUtility.EncryptHeader(filePath); }
+                            catch { }
+                        }
+
+                        if (!string.IsNullOrEmpty(workingPath) && File.Exists(workingPath))
+                        {
+                            try { File.Delete(workingPath); }
+                            catch { }
+                        }
+
                         MessageBox.Show($"Failed to open encrypted presentation: {ex.Message}");
                     }
                 }
