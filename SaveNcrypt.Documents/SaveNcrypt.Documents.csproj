@@ -213,6 +213,7 @@
       <SubType>Code</SubType>
     </Compile>
     <None Include="SaveNcrypt.Documents_1_TemporaryKey.pfx" />
+    <None Include="SaveNcrypt.Documents_2_TemporaryKey.pfx" />
     <None Include="SaveNcrypt.Documents_TemporaryKey.pfx" />
     <None Include="ThisAddIn.Designer.xml">
       <DependentUpon>ThisAddIn.cs</DependentUpon>
@@ -240,11 +241,10 @@
     <SignManifests>true</SignManifests>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestKeyFile>
-    </ManifestKeyFile>
+    <ManifestKeyFile>SaveNcrypt.Documents_2_TemporaryKey.pfx</ManifestKeyFile>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestCertificateThumbprint>D006A1D1E3F72BAB7C35A18380FC65ADE1B70835</ManifestCertificateThumbprint>
+    <ManifestCertificateThumbprint>2942933D458A8C850D958AC039F76F907DAB6C49</ManifestCertificateThumbprint>
   </PropertyGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- Include additional build rules for an Office application add-in. -->

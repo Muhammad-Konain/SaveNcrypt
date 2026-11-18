@@ -214,6 +214,7 @@
     <Compile Include="SaveAndEncrypt.cs" />
     <EmbeddedResource Include="SaveAndEncrypt.xml" />
     <None Include="SaveNcrypt.Sheets_1_TemporaryKey.pfx" />
+    <None Include="SaveNcrypt.Sheets_2_TemporaryKey.pfx" />
     <None Include="SaveNcrypt.Sheets_TemporaryKey.pfx" />
     <None Include="ThisAddIn.Designer.xml">
       <DependentUpon>ThisAddIn.cs</DependentUpon>
@@ -238,10 +239,10 @@
     <SignManifests>true</SignManifests>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestKeyFile>SaveNcrypt.Sheets_1_TemporaryKey.pfx</ManifestKeyFile>
+    <ManifestKeyFile>SaveNcrypt.Sheets_2_TemporaryKey.pfx</ManifestKeyFile>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestCertificateThumbprint>249284987B949EC1CDEAA5CC5AE860473DA47431</ManifestCertificateThumbprint>
+    <ManifestCertificateThumbprint>AA451A5E6D569312CFC1179363FB698B1E253D23</ManifestCertificateThumbprint>
   </PropertyGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- Include additional build rules for an Office application add-in. -->

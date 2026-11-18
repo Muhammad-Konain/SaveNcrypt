@@ -43,16 +43,16 @@ namespace SaveNcrypt.Slides
             if (!EncryptedSession.IsTracked(pathBefore))
                 return;
 
-            // PowerPoint has no SaveAsUI flag. Cancel native save, persist the
-            // working copy ourselves, then encrypt to the canonical path.
+            // PowerPoint has no SaveAsUI flag. Cancel native save, then defer
+            // our own Save + encrypt. Calling Pres.Save() inside this event
+            // fails with "Presentation (unknown member): Failed".
             Cancel = true;
-            _handlingEncryptedSave = true;
+
+            string workingPath = pathBefore;
+            string canonicalPath = EncryptedSession.GetCanonicalPath(workingPath);
 
             try
             {
-                string workingPath = pathBefore;
-                string canonicalPath = EncryptedSession.GetCanonicalPath(workingPath);
-
                 if (string.IsNullOrEmpty(Pres.Path))
                 {
                     using (var dialog = new SaveFileDialog())
@@ -72,16 +72,6 @@ namespace SaveNcrypt.Slides
 
                     EncryptedSession.SetCanonicalPath(workingPath, canonicalPath);
                 }
-
-                Pres.Save();
-                workingPath = Pres.FullName;
-
-                if (!EncryptedSession.IsTracked(workingPath))
-                    EncryptedSession.MarkOpened(workingPath, canonicalPath);
-                else
-                    EncryptedSession.SetCanonicalPath(workingPath, canonicalPath);
-
-                ReEncryptAfterSave(workingPath, canonicalPath);
             }
             catch (Exception ex)
             {
@@ -90,11 +80,73 @@ namespace SaveNcrypt.Slides
                     "SaveNcrypt",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
+                return;
             }
-            finally
+
+            ScheduleEncryptedSave(Pres, workingPath, canonicalPath);
+        }
+
+        private void ScheduleEncryptedSave(
+            PowerPoint.Presentation presentation,
+            string workingPath,
+            string canonicalPath)
+        {
+            var timer = new Timer { Interval = 50 };
+
+            timer.Tick += (sender, args) =>
             {
-                _handlingEncryptedSave = false;
-            }
+                timer.Stop();
+                timer.Dispose();
+
+                if (_handlingEncryptedSave)
+                    return;
+
+                _handlingEncryptedSave = true;
+
+                try
+                {
+                    PowerPoint.Presentation pres = presentation;
+                    try
+                    {
+                        // Touch FullName to verify the COM object is still alive.
+                        workingPath = pres.FullName;
+                    }
+                    catch
+                    {
+                        pres = FindPresentation(workingPath);
+                    }
+
+                    if (pres == null)
+                    {
+                        throw new InvalidOperationException(
+                            "Could not find the presentation to save.");
+                    }
+
+                    pres.Save();
+                    workingPath = pres.FullName;
+
+                    if (!EncryptedSession.IsTracked(workingPath))
+                        EncryptedSession.MarkOpened(workingPath, canonicalPath);
+                    else
+                        EncryptedSession.SetCanonicalPath(workingPath, canonicalPath);
+
+                    ReEncryptAfterSave(workingPath, canonicalPath);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "Encrypted save failed:\n" + ex.Message,
+                        "SaveNcrypt",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+                finally
+                {
+                    _handlingEncryptedSave = false;
+                }
+            };
+
+            timer.Start();
         }
 
         private void Application_PresentationBeforeClose(
@@ -228,21 +280,26 @@ namespace SaveNcrypt.Slides
             }
         }
 
-        private bool IsPresentationOpen(string path)
+        private PowerPoint.Presentation FindPresentation(string path)
         {
             foreach (PowerPoint.Presentation presentation in Application.Presentations)
             {
                 try
                 {
                     if (PathsEqual(presentation.FullName, path))
-                        return true;
+                        return presentation;
                 }
                 catch
                 {
                 }
             }
 
-            return false;
+            return null;
+        }
+
+        private bool IsPresentationOpen(string path)
+        {
+            return FindPresentation(path) != null;
         }
 
         private static bool PathsEqual(string left, string right)
