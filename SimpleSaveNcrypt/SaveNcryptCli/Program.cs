@@ -1,8 +1,6 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Diagnostics;
+using System.IO;
 using System.CommandLine;
 using SaveNcrypt.Core;
 
@@ -14,7 +12,7 @@ namespace SaveNcryptCli
         {
             var filePathArgument = new Argument<string>("filepath")
             {
-                Description = "Path of file to lock",
+                Description = "Path of file to lock, unlock, or open",
                 Arity = ArgumentArity.ExactlyOne
             };
 
@@ -28,28 +26,79 @@ namespace SaveNcryptCli
                 Arguments = { filePathArgument }
             };
 
-            var rootCommand = new RootCommand("A simple task tracker CLI")
+            var openCommand = new Command(
+                "open",
+                "Open an encrypted PDF with SaveNcrypt.Pdf")
             {
-                Subcommands = { encryptCommand, decryptCommand }
+                Arguments = { filePathArgument }
+            };
+
+            var rootCommand = new RootCommand("SaveNcrypt CLI")
+            {
+                Subcommands = { encryptCommand, decryptCommand, openCommand }
             };
 
             encryptCommand.SetAction(parseResult =>
             {
-                var description = parseResult.GetValue(filePathArgument);
+                var filePath = parseResult.GetValue(filePathArgument);
                 EncryptionUtility encryptionUtility = new EncryptionUtility();
-
-                encryptionUtility.EncryptHeader(description);
+                encryptionUtility.EncryptHeader(filePath);
             });
 
             decryptCommand.SetAction(parseResult =>
             {
-                var description = parseResult.GetValue(filePathArgument);
+                var filePath = parseResult.GetValue(filePathArgument);
                 EncryptionUtility encryptionUtility = new EncryptionUtility();
+                encryptionUtility.DecryptToFile(filePath);
+            });
 
-                encryptionUtility.DecryptToFile(description);
+            openCommand.SetAction(parseResult =>
+            {
+                var filePath = parseResult.GetValue(filePathArgument);
+                string pdfHelper = FindPdfHelper();
+                if (pdfHelper == null)
+                {
+                    Console.Error.WriteLine(
+                        "Could not find SaveNcrypt.Pdf.exe. Build SaveNcrypt.Pdf first.");
+                    Environment.ExitCode = 1;
+                    return;
+                }
+
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = pdfHelper,
+                    Arguments = "\"" + filePath + "\"",
+                    UseShellExecute = true
+                });
             });
 
             rootCommand.Parse(args).Invoke();
+        }
+
+        private static string FindPdfHelper()
+        {
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+
+            string[] candidates =
+            {
+                Path.Combine(baseDir, "SaveNcrypt.Pdf.exe"),
+                Path.GetFullPath(Path.Combine(
+                    baseDir,
+                    "..", "..", "..", "..",
+                    "SaveNcrypt.Pdf", "bin", "Debug", "SaveNcrypt.Pdf.exe")),
+                Path.GetFullPath(Path.Combine(
+                    baseDir,
+                    "..", "..", "..", "..",
+                    "SaveNcrypt.Pdf", "bin", "Release", "SaveNcrypt.Pdf.exe"))
+            };
+
+            foreach (string candidate in candidates)
+            {
+                if (File.Exists(candidate))
+                    return candidate;
+            }
+
+            return null;
         }
     }
 }

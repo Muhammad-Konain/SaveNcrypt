@@ -79,7 +79,7 @@ namespace SaveNcrypt.Sheets
             using (var dialog = new SaveFileDialog())
             {
                 dialog.Title = "Save and Encrypt";
-                dialog.Filter = "Excel Workbook (*.xlsx)|*.xlsx";
+                dialog.Filter = "Excel Workbook (*.xlsx)|*.xlsx|PDF (*.pdf)|*.pdf";
                 dialog.DefaultExt = "xlsx";
                 dialog.AddExtension = true;
                 dialog.OverwritePrompt = true;
@@ -91,30 +91,53 @@ namespace SaveNcrypt.Sheets
                 try
                 {
                     string filePath = dialog.FileName;
+                    bool saveAsPdf = string.Equals(
+                        Path.GetExtension(filePath),
+                        ".pdf",
+                        StringComparison.OrdinalIgnoreCase);
 
-                    // 1. Save the workbook to the selected destination.
-                    workbook.SaveAs(
-                        filePath,
-                        Excel.XlFileFormat.xlOpenXMLWorkbook);
-
-                    // Avoid close-handler re-encrypt (would double-encrypt).
-                    EncryptedSession.Unmark(workbook.FullName);
-                    EncryptedSession.Unmark(filePath);
-
-                    // 2. Close the workbook to release the file lock.
-                    workbook.Close(false);
-
-                    // 3. Encrypt the file at the same path.
                     EncryptionUtility encryptionUtility =
                         new EncryptionUtility();
 
-                    encryptionUtility.EncryptHeader(filePath);
+                    if (saveAsPdf)
+                    {
+                        // Export a PDF copy; keep the workbook open for editing.
+                        workbook.ExportAsFixedFormat(
+                            Excel.XlFixedFormatType.xlTypePDF,
+                            filePath);
 
-                    MessageBox.Show(
-                        "Workbook saved and encrypted successfully!",
-                        "Save and Encrypt",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
+                        encryptionUtility.EncryptHeader(filePath);
+
+                        MessageBox.Show(
+                            "PDF saved and encrypted successfully!\n" +
+                            "Open it later with SaveNcrypt.Pdf on this PC.",
+                            "Save and Encrypt",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
+                    else
+                    {
+                        // 1. Save the workbook to the selected destination.
+                        workbook.SaveAs(
+                            filePath,
+                            Excel.XlFileFormat.xlOpenXMLWorkbook);
+
+                        // Avoid close-handler re-encrypt (would double-encrypt).
+                        EncryptedSession.Unmark(workbook.FullName);
+                        EncryptedSession.Unmark(filePath);
+
+                        // 2. Close the workbook to release the file lock.
+                        workbook.Close(false);
+
+                        // 3. Encrypt the file at the same path.
+                        encryptionUtility.EncryptHeader(filePath);
+
+                        MessageBox.Show(
+                            "Workbook saved and encrypted successfully!",
+                            "Save and Encrypt",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
                 }
                 catch (Exception ex)
                 {

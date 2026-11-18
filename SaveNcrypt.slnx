@@ -4,4 +4,6 @@
   <Project Path="SaveNcrypt.Documents/SaveNcrypt.Documents.csproj" Id="17b157ca-50bb-46c6-bbae-35b87edc9c37" />
   <Project Path="SaveNcrypt.Sheets/SaveNcrypt.Sheets.csproj" Id="7da04579-1cf1-4295-880e-e9e97755644d" />
   <Project Path="SaveNcrypt.Slides/SaveNcrypt.Slides.csproj" Id="d6aba18e-08d2-44fc-940f-c2ba491084d5" />
+  <Project Path="SaveNcrypt.Pdf/SaveNcrypt.Pdf.csproj" Id="8f3a2b1c-4d5e-6f70-8192-a3b4c5d6e7f8" />
+  <Project Path="SimpleSaveNcrypt/SaveNcryptCli/SaveNcrypt.Cli.csproj" Id="60aeaab5-1fe8-47bb-b8ba-a5c3678281ac" />
 </Solution>

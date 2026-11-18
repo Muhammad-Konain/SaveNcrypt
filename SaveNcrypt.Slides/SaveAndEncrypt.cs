@@ -30,7 +30,8 @@ namespace SaveNcrypt.Slides
             using (var dialog = new SaveFileDialog())
             {
                 dialog.Title = "Save and Encrypt";
-                dialog.Filter = "PowerPoint Presentation (*.pptx)|*.pptx";
+                dialog.Filter =
+                    "PowerPoint Presentation (*.pptx)|*.pptx|PDF (*.pdf)|*.pdf";
                 dialog.DefaultExt = "pptx";
                 dialog.AddExtension = true;
                 dialog.OverwritePrompt = true;
@@ -42,30 +43,53 @@ namespace SaveNcrypt.Slides
                 try
                 {
                     string filePath = dialog.FileName;
+                    bool saveAsPdf = string.Equals(
+                        Path.GetExtension(filePath),
+                        ".pdf",
+                        StringComparison.OrdinalIgnoreCase);
 
-                    // 1. Save presentation to the selected destination.
-                    presentation.SaveAs(
-                        filePath,
-                        PowerPoint.PpSaveAsFileType.ppSaveAsOpenXMLPresentation);
-
-                    // Avoid close-handler re-encrypt (would double-encrypt).
-                    EncryptedSession.Unmark(presentation.FullName);
-                    EncryptedSession.Unmark(filePath);
-
-                    // 2. Close presentation to release the file lock.
-                    presentation.Close();
-
-                    // 3. Encrypt the file at the same path.
                     EncryptionUtility encryptionUtility =
                         new EncryptionUtility();
 
-                    encryptionUtility.EncryptHeader(filePath);
+                    if (saveAsPdf)
+                    {
+                        // Export a PDF copy; keep the presentation open for editing.
+                        presentation.ExportAsFixedFormat(
+                            filePath,
+                            PowerPoint.PpFixedFormatType.ppFixedFormatTypePDF);
 
-                    MessageBox.Show(
-                        "Presentation saved and encrypted successfully!",
-                        "Save and Encrypt",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
+                        encryptionUtility.EncryptHeader(filePath);
+
+                        MessageBox.Show(
+                            "PDF saved and encrypted successfully!\n" +
+                            "Open it later with SaveNcrypt.Pdf on this PC.",
+                            "Save and Encrypt",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
+                    else
+                    {
+                        // 1. Save presentation to the selected destination.
+                        presentation.SaveAs(
+                            filePath,
+                            PowerPoint.PpSaveAsFileType.ppSaveAsOpenXMLPresentation);
+
+                        // Avoid close-handler re-encrypt (would double-encrypt).
+                        EncryptedSession.Unmark(presentation.FullName);
+                        EncryptedSession.Unmark(filePath);
+
+                        // 2. Close presentation to release the file lock.
+                        presentation.Close();
+
+                        // 3. Encrypt the file at the same path.
+                        encryptionUtility.EncryptHeader(filePath);
+
+                        MessageBox.Show(
+                            "Presentation saved and encrypted successfully!",
+                            "Save and Encrypt",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
                 }
                 catch (Exception ex)
                 {
