@@ -19,12 +19,25 @@ namespace SaveNcrypt.Slides
         {
         }
 
+        public void SetupRecoveryHandler(Office.IRibbonControl control)
+        {
+            RecoveryUi.ShowSetupWizard();
+        }
+
+        public void ImportRecoveryHandler(Office.IRibbonControl control)
+        {
+            RecoveryUi.ShowImportWizard();
+        }
+
         public void SaveAndEncryptHandler(Office.IRibbonControl control)
         {
             PowerPoint.Presentation presentation =
                 Globals.ThisAddIn.Application.ActivePresentation;
 
             if (presentation == null)
+                return;
+
+            if (!RecoveryUi.EnsureReadyForEncrypt())
                 return;
 
             using (var dialog = new SaveFileDialog())
@@ -165,6 +178,7 @@ namespace SaveNcrypt.Slides
                         }
 
                         MessageBox.Show($"Failed to open encrypted presentation: {ex.Message}");
+                        RecoveryUi.OfferImportIfNeeded(ex);
                     }
                 }
             }

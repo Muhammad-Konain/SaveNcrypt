@@ -241,10 +241,10 @@
     <SignManifests>true</SignManifests>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestKeyFile>SaveNcrypt.Documents_TemporaryKey.pfx</ManifestKeyFile>
+    <ManifestKeyFile>SaveNcrypt.Documents_2_TemporaryKey.pfx</ManifestKeyFile>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestCertificateThumbprint>4B16A885887737657F8C0B46D6813CC1964C528A</ManifestCertificateThumbprint>
+    <ManifestCertificateThumbprint>2942933D458A8C850D958AC039F76F907DAB6C49</ManifestCertificateThumbprint>
   </PropertyGroup>
   <PropertyGroup>
     <SignAssembly>false</SignAssembly>

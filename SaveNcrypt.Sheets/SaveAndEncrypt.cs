@@ -68,12 +68,25 @@ namespace SaveNcrypt.Sheets
         //}
 
 
+        public void SetupRecoveryHandler(Office.IRibbonControl control)
+        {
+            RecoveryUi.ShowSetupWizard();
+        }
+
+        public void ImportRecoveryHandler(Office.IRibbonControl control)
+        {
+            RecoveryUi.ShowImportWizard();
+        }
+
         public void SaveAndEncryptHandler(Office.IRibbonControl control)
         {
             Excel.Workbook workbook =
                 Globals.ThisAddIn.Application.ActiveWorkbook;
 
             if (workbook == null)
+                return;
+
+            if (!RecoveryUi.EnsureReadyForEncrypt())
                 return;
 
             using (var dialog = new SaveFileDialog())
@@ -225,6 +238,7 @@ namespace SaveNcrypt.Sheets
                         }
 
                         MessageBox.Show($"Failed to open encrypted workbook: {ex.Message}");
+                        RecoveryUi.OfferImportIfNeeded(ex);
                     }
                 }
             }

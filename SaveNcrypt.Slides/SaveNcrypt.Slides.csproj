@@ -238,10 +238,10 @@
     <SignManifests>true</SignManifests>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestKeyFile>SaveNcrypt.Slides_TemporaryKey.pfx</ManifestKeyFile>
+    <ManifestKeyFile>SaveNcrypt.Slides_2_TemporaryKey.pfx</ManifestKeyFile>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestCertificateThumbprint>0DEDB6881376C9BAFD9ADEA7CDEC9903E908C34A</ManifestCertificateThumbprint>
+    <ManifestCertificateThumbprint>77C2D3F8E8302767EC687708BE47EE4C327AB560</ManifestCertificateThumbprint>
   </PropertyGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- Include additional build rules for an Office application add-in. -->

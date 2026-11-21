@@ -20,12 +20,25 @@ namespace SaveNcrypt
         {
         }
 
+        public void SetupRecoveryHandler(Office.IRibbonControl control)
+        {
+            RecoveryUi.ShowSetupWizard();
+        }
+
+        public void ImportRecoveryHandler(Office.IRibbonControl control)
+        {
+            RecoveryUi.ShowImportWizard();
+        }
+
         public void SaveAndEncryptHandler(Office.IRibbonControl control)
         {
             Word.Document document =
                 Globals.ThisAddIn.Application.ActiveDocument;
 
             if (document == null)
+                return;
+
+            if (!RecoveryUi.EnsureReadyForEncrypt())
                 return;
 
             using (var dialog = new SaveFileDialog())
@@ -179,6 +192,8 @@ namespace SaveNcrypt
                             "Open Encrypted Document",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
+
+                        RecoveryUi.OfferImportIfNeeded(ex);
                     }
                 }
             }
