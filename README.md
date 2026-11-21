@@ -74,22 +74,53 @@ Run the CLI from the repository root with the generated executable:
 .\SaveNcryptCli\bin\Debug\SaveNcryptCli.exe --help
 ```
 
-The CLI accepts one file path for each command. Put paths in quotes when they contain spaces.
+Put paths in quotes when they contain spaces.
+
+### 1) One-time recovery setup (required before lock)
+
+You can set this up from the UI (recommended) or CLI.
+
+**Office (Word / Excel / PowerPoint)**  
+- Ribbon tab **SaveNcrypt** → **Setup Recovery**  
+- Or File backstage → **Setup Recovery Kit**  
+- If you click **Save and Encrypt** before setup, you will be prompted automatically.
+
+**PDF helper**  
+- Buttons **Setup Recovery** / **Import Recovery** on the main window.
+
+**CLI**
+
+```powershell
+.\SaveNcryptCli\bin\Debug\SaveNcryptCli.exe setup-recovery "E:\SaveNcrypt-Recovery.snrk"
+```
+
+You will be asked for a passphrase (min 8 characters). Remember it. Keep a second copy of the `.snrk` file offline. Do not store the passphrase on the USB.
 
 ### Lock a file
-
-`lock` encrypts the file header:
 
 ```powershell
 .\SaveNcryptCli\bin\Debug\SaveNcryptCli.exe lock "C:\path\to\file.ext"
 ```
 
-### Unlock a file
-
-`unlock` decrypts the file header and writes the decrypted result according to the core library behavior:
+### Unlock a file (same PC)
 
 ```powershell
 .\SaveNcryptCli\bin\Debug\SaveNcryptCli.exe unlock "C:\path\to\file.ext"
+```
+
+### If this PC dies (new PC)
+
+1. Copy your files from the old drive.
+2. Import the recovery kit once on the new PC:
+
+```powershell
+.\SaveNcryptCli\bin\Debug\SaveNcryptCli.exe import-recovery "E:\SaveNcrypt-Recovery.snrk"
+```
+
+3. Unlock files as usual with `unlock`, or unlock one file directly:
+
+```powershell
+.\SaveNcryptCli\bin\Debug\SaveNcryptCli.exe unlock-recovery "C:\path\to\file.ext" "E:\SaveNcrypt-Recovery.snrk"
 ```
 
 ### Open an encrypted PDF

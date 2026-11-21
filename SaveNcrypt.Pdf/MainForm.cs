@@ -23,8 +23,8 @@ namespace SaveNcrypt.Pdf
         public MainForm(string openPath = null)
         {
             Text = "SaveNcrypt PDF";
-            Width = 520;
-            Height = 220;
+            Width = 560;
+            Height = 280;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -42,9 +42,9 @@ namespace SaveNcrypt.Pdf
             _openButton = new Button
             {
                 Text = "Open Encrypted PDF",
-                Left = 172,
+                Left = 168,
                 Top = 16,
-                Width = 180,
+                Width = 170,
                 Height = 32
             };
             _openButton.Click += OpenButton_Click;
@@ -52,29 +52,52 @@ namespace SaveNcrypt.Pdf
             _finishButton = new Button
             {
                 Text = "Finish",
-                Left = 368,
+                Left = 350,
                 Top = 16,
-                Width = 120,
+                Width = 90,
                 Height = 32,
                 Enabled = false
             };
             _finishButton.Click += FinishButton_Click;
 
+            var setupRecoveryButton = new Button
+            {
+                Text = "Setup Recovery",
+                Left = 16,
+                Top = 60,
+                Width = 140,
+                Height = 28
+            };
+            setupRecoveryButton.Click += (s, e) => RecoveryUi.ShowSetupWizard(this);
+
+            var importRecoveryButton = new Button
+            {
+                Text = "Import Recovery",
+                Left = 168,
+                Top = 60,
+                Width = 170,
+                Height = 28
+            };
+            importRecoveryButton.Click += (s, e) => RecoveryUi.ShowImportWizard(this);
+
             _statusLabel = new Label
             {
                 Left = 16,
-                Top = 68,
-                Width = 472,
-                Height = 90,
+                Top = 104,
+                Width = 512,
+                Height = 110,
                 Text =
-                    "Encrypt a PDF so it only opens on this PC.\n" +
-                    "Use Open Encrypted PDF to view it in Edge or Adobe,\n" +
-                    "then click Finish when you are done."
+                    "1) Setup Recovery once (USB kit + passphrase).\n" +
+                    "2) Encrypt a PDF so it only opens on this PC.\n" +
+                    "3) Use Open Encrypted PDF, then Finish when done.\n" +
+                    "If this PC dies: Import Recovery on the new PC."
             };
 
             Controls.Add(_encryptButton);
             Controls.Add(_openButton);
             Controls.Add(_finishButton);
+            Controls.Add(setupRecoveryButton);
+            Controls.Add(importRecoveryButton);
             Controls.Add(_statusLabel);
 
             _pollTimer = new Timer { Interval = 750 };
@@ -112,6 +135,9 @@ namespace SaveNcrypt.Pdf
                 dialog.CheckFileExists = true;
 
                 if (dialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+
+                if (!RecoveryUi.EnsureReadyForEncrypt(this))
                     return;
 
                 try
@@ -156,6 +182,7 @@ namespace SaveNcrypt.Pdf
                         "SaveNcrypt PDF",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
+                    RecoveryUi.OfferImportIfNeeded(ex, this);
                 }
             }
         }

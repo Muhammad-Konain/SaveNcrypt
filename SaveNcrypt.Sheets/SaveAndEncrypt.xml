@@ -1,5 +1,44 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui">
+	<ribbon>
+		<tabs>
+			<tab id="SaveNcryptTab" label="SaveNcrypt">
+				<group id="SaveNcryptFileGroup" label="Files">
+					<button
+						id="SaveAndEncryptRibbonButton"
+						label="Save and Encrypt"
+						size="large"
+						imageMso="FileSave"
+						screentip="Save this workbook encrypted"
+						onAction="SaveAndEncryptHandler"
+						getEnabled="GetEnabled" />
+					<button
+						id="OpenEncryptedRibbonButton"
+						label="Open Encrypted"
+						size="large"
+						imageMso="FileOpen"
+						screentip="Open a SaveNcrypt encrypted workbook"
+						onAction="OpenEncryptedFileHandler" />
+				</group>
+				<group id="SaveNcryptRecoveryGroup" label="Recovery">
+					<button
+						id="SetupRecoveryRibbonButton"
+						label="Setup Recovery"
+						size="large"
+						imageMso="Lock"
+						screentip="Create your recovery kit (USB file + passphrase)"
+						onAction="SetupRecoveryHandler" />
+					<button
+						id="ImportRecoveryRibbonButton"
+						label="Import Recovery"
+						size="large"
+						imageMso="FileOpen"
+						screentip="On a new PC, import your recovery kit"
+						onAction="ImportRecoveryHandler" />
+				</group>
+			</tab>
+		</tabs>
+	</ribbon>
 	<backstage>
 		<button
 			id="SaveAndEncryptButton"
