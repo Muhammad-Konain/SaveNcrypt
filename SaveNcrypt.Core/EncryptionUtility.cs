@@ -47,7 +47,10 @@ namespace SaveNcrypt.Core
                 // Write IV, encrypted header length, encrypted header,
                 // and the remaining file bytes.
                 using (FileStream fileStream = new FileStream(
-                    outputPath, FileMode.Create, FileAccess.Write))
+                    outputPath,
+                    FileMode.Create,
+                    FileAccess.Write,
+                    FileShare.ReadWrite))
                 using (BinaryWriter writer = new BinaryWriter(fileStream))
                 {
                     writer.Write(aes.IV);
@@ -96,9 +99,13 @@ namespace SaveNcrypt.Core
                         header, 0, header.Length);
                 }
 
-                // Overwrite the original file.
+                // Overwrite the original file. ReadWrite share allows
+                // re-encrypt while Office still has the document open.
                 using (FileStream fileStream = new FileStream(
-                    inputPath, FileMode.Create, FileAccess.Write))
+                    inputPath,
+                    FileMode.Create,
+                    FileAccess.Write,
+                    FileShare.ReadWrite))
                 using (BinaryWriter writer = new BinaryWriter(fileStream))
                 {
                     writer.Write(aes.IV);

@@ -79,7 +79,7 @@ namespace SaveNcrypt.Sheets
             using (var dialog = new SaveFileDialog())
             {
                 dialog.Title = "Save and Encrypt";
-                dialog.Filter = "Excel Workbook (*.xlsx)|*.xlsx";
+                dialog.Filter = "Excel Workbook (*.xlsx)|*.xlsx|PDF (*.pdf)|*.pdf";
                 dialog.DefaultExt = "xlsx";
                 dialog.AddExtension = true;
                 dialog.OverwritePrompt = true;
@@ -91,26 +91,53 @@ namespace SaveNcrypt.Sheets
                 try
                 {
                     string filePath = dialog.FileName;
+                    bool saveAsPdf = string.Equals(
+                        Path.GetExtension(filePath),
+                        ".pdf",
+                        StringComparison.OrdinalIgnoreCase);
 
-                    // 1. Save the workbook to the selected destination.
-                    workbook.SaveAs(
-                        filePath,
-                        Excel.XlFileFormat.xlOpenXMLWorkbook);
-
-                    // 2. Close the workbook to release the file lock.
-                    workbook.Close(false);
-
-                    // 3. Encrypt the file at the same path.
                     EncryptionUtility encryptionUtility =
                         new EncryptionUtility();
 
-                    encryptionUtility.EncryptHeader(filePath);
+                    if (saveAsPdf)
+                    {
+                        // Export a PDF copy; keep the workbook open for editing.
+                        workbook.ExportAsFixedFormat(
+                            Excel.XlFixedFormatType.xlTypePDF,
+                            filePath);
 
-                    MessageBox.Show(
-                        "Workbook saved and encrypted successfully!",
-                        "Save and Encrypt",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
+                        encryptionUtility.EncryptHeader(filePath);
+
+                        MessageBox.Show(
+                            "PDF saved and encrypted successfully!\n" +
+                            "Open it later with SaveNcrypt.Pdf on this PC.",
+                            "Save and Encrypt",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
+                    else
+                    {
+                        // 1. Save the workbook to the selected destination.
+                        workbook.SaveAs(
+                            filePath,
+                            Excel.XlFileFormat.xlOpenXMLWorkbook);
+
+                        // Avoid close-handler re-encrypt (would double-encrypt).
+                        EncryptedSession.Unmark(workbook.FullName);
+                        EncryptedSession.Unmark(filePath);
+
+                        // 2. Close the workbook to release the file lock.
+                        workbook.Close(false);
+
+                        // 3. Encrypt the file at the same path.
+                        encryptionUtility.EncryptHeader(filePath);
+
+                        MessageBox.Show(
+                            "Workbook saved and encrypted successfully!",
+                            "Save and Encrypt",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -145,15 +172,58 @@ namespace SaveNcrypt.Sheets
                 if (openFileDialog.ShowDialog() == DialogResult.OK)
                 {
                     string filePath = openFileDialog.FileName;
+                    string workingPath = null;
+                    bool leftPlaintextOnDisk = false;
+                    EncryptionUtility encryptionUtility = new EncryptionUtility();
 
                     try
                     {
-                        EncryptionUtility encryptionUtility = new EncryptionUtility();
+                        // 1. Decrypt the real file in place (temporary plaintext).
                         encryptionUtility.DecryptToFile(filePath);
-                        Globals.ThisAddIn.Application.Workbooks.Open(filePath);
+                        leftPlaintextOnDisk = true;
+
+                        // 2. Excel locks open workbooks, so edit a temp working copy
+                        //    and keep the user's path as the encrypted canonical file.
+                        string workDir = Path.Combine(
+                            Path.GetTempPath(),
+                            "SaveNcrypt",
+                            "Sheets");
+                        Directory.CreateDirectory(workDir);
+
+                        workingPath = Path.Combine(
+                            workDir,
+                            Path.GetFileNameWithoutExtension(filePath) +
+                            "_" +
+                            Guid.NewGuid().ToString("N") +
+                            Path.GetExtension(filePath));
+
+                        File.Copy(filePath, workingPath, true);
+
+                        // 3. Restore encryption on the real path immediately.
+                        encryptionUtility.EncryptHeader(filePath);
+                        leftPlaintextOnDisk = false;
+
+                        // 4. Open the working copy and track it for Ctrl+S.
+                        Excel.Workbook workbook =
+                            Globals.ThisAddIn.Application.Workbooks.Open(workingPath);
+
+                        EncryptedSession.MarkOpened(workbook.FullName, filePath);
+                        EncryptedSession.SetDiskEncrypted(workbook.FullName, true);
                     }
                     catch (Exception ex)
                     {
+                        if (leftPlaintextOnDisk)
+                        {
+                            try { encryptionUtility.EncryptHeader(filePath); }
+                            catch { }
+                        }
+
+                        if (!string.IsNullOrEmpty(workingPath) && File.Exists(workingPath))
+                        {
+                            try { File.Delete(workingPath); }
+                            catch { }
+                        }
+
                         MessageBox.Show($"Failed to open encrypted workbook: {ex.Message}");
                     }
                 }
