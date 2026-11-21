@@ -68,7 +68,7 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\SaveNcrypt.Core\SaveNcrypt.Core.csproj">
+    <ProjectReference Include="..\SaveNcrypt.Core\SaveNcrypt.Core.csproj">
       <Project>{e0e05296-5548-43c0-9d68-69f4583e26c8}</Project>
       <Name>SaveNcrypt.Core</Name>
     </ProjectReference>

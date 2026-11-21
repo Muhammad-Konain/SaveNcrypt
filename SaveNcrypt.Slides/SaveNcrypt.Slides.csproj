@@ -222,12 +222,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SaveNcrypt.Core\SaveNcrypt.Core.csproj">
-      <Project>{e0e05296-5548-43c0-9d68-69f4583e26c8}</Project>
-      <Name>SaveNcrypt.Core</Name>
-    </ProjectReference>
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\SaveNcrypt.Core\SaveNcrypt.Core.csproj">
       <Project>{E4E0EF63-9A2E-4F38-BB0D-7F0D8EA798E8}</Project>
       <Name>SaveNcrypt.Core</Name>
     </ProjectReference>
@@ -244,11 +238,10 @@
     <SignManifests>true</SignManifests>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestKeyFile>
-    </ManifestKeyFile>
+    <ManifestKeyFile>SaveNcrypt.Slides_TemporaryKey.pfx</ManifestKeyFile>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestCertificateThumbprint>2942933D458A8C850D958AC039F76F907DAB6C49</ManifestCertificateThumbprint>
+    <ManifestCertificateThumbprint>0DEDB6881376C9BAFD9ADEA7CDEC9903E908C34A</ManifestCertificateThumbprint>
   </PropertyGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- Include additional build rules for an Office application add-in. -->

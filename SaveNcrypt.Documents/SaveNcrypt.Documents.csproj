@@ -224,13 +224,13 @@
     <AppDesigner Include="Properties\" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="SaveAndEncrypt.xml" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\SaveNcrypt.Core\SaveNcrypt.Core.csproj">
       <Project>{e0e05296-5548-43c0-9d68-69f4583e26c8}</Project>
       <Name>SaveNcrypt.Core</Name>
     </ProjectReference>
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="SaveAndEncrypt.xml" />
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
@@ -241,10 +241,13 @@
     <SignManifests>true</SignManifests>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestKeyFile>SaveNcrypt.Documents_2_TemporaryKey.pfx</ManifestKeyFile>
+    <ManifestKeyFile>SaveNcrypt.Documents_TemporaryKey.pfx</ManifestKeyFile>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestCertificateThumbprint>2942933D458A8C850D958AC039F76F907DAB6C49</ManifestCertificateThumbprint>
+    <ManifestCertificateThumbprint>4B16A885887737657F8C0B46D6813CC1964C528A</ManifestCertificateThumbprint>
+  </PropertyGroup>
+  <PropertyGroup>
+    <SignAssembly>false</SignAssembly>
   </PropertyGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- Include additional build rules for an Office application add-in. -->
