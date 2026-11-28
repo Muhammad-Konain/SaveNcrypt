@@ -8,6 +8,7 @@ SaveNcrypt is a Windows application for locking and unlocking files by encryptin
 
 SaveNcrypt provides several ways to work with protected files:
 
+- **Desktop app** - user-friendly window to encrypt/decrypt any file (same recovery mechanism as CLI/Office).
 - **CLI** - lock and unlock files from PowerShell or Command Prompt.
 - **PDF helper** - open an encrypted PDF through the CLI.
 - **Office add-ins** - integrate SaveNcrypt with Microsoft Word, Excel, and PowerPoint.
@@ -19,6 +20,7 @@ SaveNcrypt provides several ways to work with protected files:
 | --- | --- |
 | `SaveNcrypt.Core` | Shared encryption and decryption logic |
 | `SaveNcryptCli` | Command-line application |
+| `SaveNcrypt.Desktop` | Windows Forms app to encrypt/decrypt any file |
 | `SaveNcrypt.Pdf` | Windows Forms PDF helper application |
 | `SaveNcrypt.Documents` | Microsoft Word add-in |
 | `SaveNcrypt.Sheets` | Microsoft Excel add-in |
@@ -65,6 +67,23 @@ SaveNcryptCli\bin\Debug\SaveNcryptCli.exe
 ```
 
 For an optimized build, replace `Debug` with `Release`.
+
+## Using the Desktop app (any file)
+
+Build and run:
+
+```powershell
+msbuild .\SaveNcrypt.Desktop\SaveNcrypt.Desktop.csproj /t:Build /p:Configuration=Debug
+.\SaveNcrypt.Desktop\bin\Debug\SaveNcrypt.Desktop.exe
+```
+
+In the window you can:
+
+1. **Setup Recovery** (once)
+2. **Encrypt Files...** / **Decrypt Files...** (multi-select any extension)
+3. **Import Recovery** or **Emergency Unlock** if the PC changed/died
+
+This uses the same `SaveNcrypt.Core` encryption + recovery kit as the CLI and Office add-ins.
 
 ## Using the CLI
 
